@@ -35,6 +35,8 @@ typedef struct {
     ActivationFunctions activationFunction;
 } Layer;
 
+
+
 Layer *Layer_new(size_t input_size,
                  size_t output_size,
                  ActivationFunctionsType activation_type);

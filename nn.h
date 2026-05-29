@@ -18,5 +18,6 @@ void NN_train(NN *nn, Mat *X, Mat *Y, size_t epochs, double lr);
 void NN_destroy(NN *nn);
 
 double MSE_loss(Mat *pred, Mat *truth);
+Mat * MSE_loss_derivative(Mat *pred, Mat *truth);
 
 #endif

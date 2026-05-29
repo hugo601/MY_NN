@@ -101,7 +101,7 @@ Layer *Layer_new(size_t input_size,
     layer->Z = NULL;
     layer->A = NULL;
     layer->dZ = NULL;
-
+    // He initialization
     Mat_Fill_Random(layer->W);
     Mat_Mul_Scale(layer->W, sqrt(2.0 / (double)input_size));
 
@@ -142,14 +142,14 @@ Mat *Layer_forward(Layer *layer, Mat *input)
     assert(input != NULL);
     assert(input->col == layer->input_size);
 
-    Mat_destroy(layer->input);
-    Mat_destroy(layer->Z);
-    Mat_destroy(layer->A);
+    Mat_destroy(&layer->input);
+    Mat_destroy(&layer->Z);
+    Mat_destroy(&layer->A);
 
     layer->input = Mat_copy(input);
     layer->Z = Mat_Mul(input, layer->W);
 
-    Mat_add_row_vector_inplace(layer->Z, layer->b);
+    Mat_add_vector(layer->Z, layer->b);
 
     layer->A = Mat_copy(layer->Z);
 
@@ -168,32 +168,32 @@ Mat *Layer_backward(Layer *layer, Mat *dA, double lr)
     assert(layer->Z != NULL);
     assert(dA->col == layer->output_size);
 
-    Mat_destroy(layer->dZ);
+    Mat_destroy(&layer->dZ);
     layer->dZ = Mat_copy(dA);
 
     if (layer->activationFunction.activateFunctionDerivative != NULL) {
         Mat *act_deriv = Mat_copy(layer->Z);
         layer->activationFunction.activateFunctionDerivative(act_deriv);
-        Mat_hadamard_inplace(layer->dZ, act_deriv);
-        Mat_destroy(act_deriv);
+        Mat_dot(layer->dZ, act_deriv);
+        Mat_destroy(&act_deriv);
     }
 
     Mat *input_T = Mat_transpose(layer->input);
 
-    Mat_destroy(layer->dW);
+    Mat_destroy(&layer->dW);
     layer->dW = Mat_Mul(input_T, layer->dZ);
 
-    Mat_destroy(layer->db);
+    Mat_destroy(&layer->db);
     layer->db = Mat_col_sum(layer->dZ);
 
     Mat *W_T = Mat_transpose(layer->W);
     Mat *dA_prev = Mat_Mul(layer->dZ, W_T);
 
-    Mat_sub_scaled_inplace(layer->W, layer->dW, lr);
-    Mat_sub_scaled_inplace(layer->b, layer->db, lr);
+    SGD(layer->W, layer->dW, lr);
+    SGD(layer->b, layer->db, lr);
 
-    Mat_destroy(input_T);
-    Mat_destroy(W_T);
+    Mat_destroy(&input_T);
+    Mat_destroy(&W_T);
 
     return dA_prev;
 }
@@ -204,14 +204,14 @@ void Layer_destroy(Layer *layer)
         return;
     }
 
-    Mat_destroy(layer->W);
-    Mat_destroy(layer->b);
-    Mat_destroy(layer->dW);
-    Mat_destroy(layer->db);
-    Mat_destroy(layer->input);
-    Mat_destroy(layer->Z);
-    Mat_destroy(layer->A);
-    Mat_destroy(layer->dZ);
+    Mat_destroy(&layer->W);
+    Mat_destroy(&layer->b);
+    Mat_destroy(&layer->dW);
+    Mat_destroy(&layer->db);
+    Mat_destroy(&layer->input);
+    Mat_destroy(&layer->Z);
+    Mat_destroy(&layer->A);
+    Mat_destroy(&layer->dZ);
 
     free(layer);
 }

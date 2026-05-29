@@ -9,4 +9,9 @@ add_executable(NN main.c
         layer.c
         layer.h
         nn.c
-        nn.h)
+        nn.h
+        mnist_viewer.c
+        mnist_viewer.h
+        mnist_c/mnist_meta.h
+        dataset.c
+        dataset.h)

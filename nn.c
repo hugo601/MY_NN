@@ -49,31 +49,24 @@ void NN_backward(NN *nn, Mat *Y, double lr)
     Layer *last_layer = nn->layers[nn->num_layers - 1];
     Mat *pred = last_layer->A;
 
-    assert(pred != NULL);
-    assert(pred->row == Y->row);
-    assert(pred->col == Y->col);
+    assert(pred != NULL && pred->row == Y->row && pred->col == Y->col);
 
-    Mat *dA = Mat_sub(pred, Y);
-    size_t n = pred->row * pred->col;
-
-    Mat_Mul_Scale(dA, 2.0 / (double)n);
+    Mat *dA  = MSE_loss_derivative(pred, Y);
 
     for (size_t i = nn->num_layers; i > 0; i--) {
         size_t idx = i - 1;
         Mat *dA_prev = Layer_backward(nn->layers[idx], dA, lr);
 
-        Mat_destroy(dA);
+        Mat_destroy(&dA);
         dA = dA_prev;
     }
 
-    Mat_destroy(dA);
+    Mat_destroy(&dA);
 }
 
 void NN_train(NN *nn, Mat *X, Mat *Y, size_t epochs, double lr)
 {
-    assert(nn != NULL);
-    assert(X != NULL);
-    assert(Y != NULL);
+    assert(nn != NULL && X != NULL && Y != NULL);
 
     for (size_t epoch = 0; epoch < epochs; epoch++) {
         Mat *pred = NN_forward(nn, X);
@@ -117,4 +110,19 @@ double MSE_loss(Mat *pred, Mat *truth)
     }
 
     return sum / (double)n;
+}
+
+Mat *MSE_loss_derivative(Mat *pred, Mat *truth) {
+    Mat *dA = Mat_sub(pred, truth);
+    size_t n = pred->row * pred->col;
+
+    Mat_Mul_Scale(dA, 2.0 / (double)n);
+    return dA;
+
+}
+double CrossEntropy_loss(Mat *pred, Mat *truth) {
+    assert(pred != NULL);
+    assert(truth != NULL);
+
+
 }

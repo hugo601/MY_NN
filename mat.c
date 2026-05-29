@@ -20,14 +20,15 @@ Mat *Mat_new(size_t row, size_t col, uint8_t is_zero)
     return mat;
 }
 
-void Mat_destroy(Mat *mat)
+void Mat_destroy(Mat **mat)
 {
-    if (mat == NULL) {
+    if (mat == NULL || *mat == NULL) {
         return;
     }
 
-    free(mat->data);
-    free(mat);
+    free((*mat)->data);
+    free(*mat);
+    *mat = NULL;
 }
 
 Mat *Mat_from_array(double *data, size_t row, size_t col)
@@ -162,7 +163,7 @@ void Mat_Fill_Random(Mat *mat)
     }
 }
 
-void Mat_hadamard_inplace(Mat *a, Mat *b)
+void Mat_dot(Mat *a, Mat *b)
 {
     assert(a != NULL);
     assert(b != NULL);
@@ -174,7 +175,7 @@ void Mat_hadamard_inplace(Mat *a, Mat *b)
     }
 }
 
-void Mat_sub_scaled_inplace(Mat *param, Mat *grad, double lr)
+void SGD(Mat *param, Mat *grad, double lr)
 {
     assert(param != NULL);
     assert(grad != NULL);
@@ -186,7 +187,14 @@ void Mat_sub_scaled_inplace(Mat *param, Mat *grad, double lr)
     }
 }
 
-void Mat_add_row_vector_inplace(Mat *mat, Mat *bias)
+void Mat_clear(Mat *mat)
+{
+    assert(mat != NULL);
+
+    memset(mat->data, 0, mat->row * mat->col * sizeof(double));
+}
+
+void Mat_add_vector(Mat *mat, Mat *bias)
 {
     assert(mat != NULL);
     assert(bias != NULL);
