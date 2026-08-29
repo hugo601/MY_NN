@@ -20,6 +20,7 @@ void Mat_destroy(Mat **mat);
 
 Mat *Mat_from_array(double *data, size_t row, size_t col);
 Mat *Mat_copy(Mat *mat);
+Mat *Mat_rows(Mat *mat, size_t start_row, size_t row_count);
 
 Mat *Mat_Mul(Mat *mat1, Mat *mat2);
 Mat *Mat_add(Mat *mat1, Mat *mat2);

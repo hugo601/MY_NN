@@ -80,7 +80,79 @@ static void tanhDerivative(Mat *mat)
         mat->data[i] = 1.0 - y * y;
     }
 }
+void softmax(Mat *mat , Mat *output) {
+    assert(mat != NULL && output != NULL);
+    assert(mat->row == output->row && mat->col == output->col);
 
+    for (size_t row = 0; row < mat->row; row++) {
+        double max_val = MAT_POS(mat, row, 0);
+        for (size_t col = 1; col < mat->col; col++) {
+            double value = MAT_POS(mat, row, col);
+            if (value > max_val) {
+                max_val = value;
+            }
+        }
+
+        double sum = 0.0;
+        for (size_t col = 0; col < mat->col; col++) {
+            double e = exp(MAT_POS(mat, row, col) - max_val);
+            MAT_POS(output, row, col) = e;
+            sum += e;
+        }
+
+        for (size_t col = 0; col < mat->col; col++) {
+            MAT_POS(output, row, col) /= sum;
+        }
+    }
+}
+
+
+double MSE_loss(Mat *pred, Mat *truth)
+{
+    assert(pred != NULL);
+    assert(truth != NULL);
+    assert(pred->row == truth->row);
+    assert(pred->col == truth->col);
+
+    double sum = 0.0;
+    size_t n = pred->row * pred->col;
+
+    for (size_t i = 0; i < n; i++) {
+        double diff = pred->data[i] - truth->data[i];
+        sum += diff * diff;
+    }
+
+    return sum / (double)n;
+}
+
+Mat *MSE_loss_derivative(Mat *pred, Mat *truth) {
+    Mat *dA = Mat_sub(pred, truth);
+    size_t n = pred->row * pred->col;
+
+    Mat_Mul_Scale(dA, 2.0 / (double)n);
+    return dA;
+
+}
+double CrossEntropy_loss(Mat *pred, Mat *truth) {
+    assert(pred != NULL);
+    assert(truth != NULL);
+
+    assert(pred->row == truth->row && pred->col == truth->col);
+    double loss = 0.0;
+    for (size_t i = 0; i < pred->row * pred->col; i++) {
+        double p = pred->data[i] < 1e-12 ? 1e-12 : pred->data[i];
+        loss += -truth->data[i]  * log(p);
+    }
+    return loss / (double)pred->row;
+
+}
+
+Mat *SoftmaxCrossEntropy_derivative(Mat *pred, Mat *truth) {
+    assert(pred->col == truth->col && pred->row == truth->row);
+    Mat *deriv = Mat_sub(pred, truth);
+    Mat_Mul_Scale(deriv, 1.0 / (double)pred->row);
+    return deriv;
+}
 Layer *Layer_new(size_t input_size,
                  size_t output_size,
                  ActivationFunctionsType activation_type)

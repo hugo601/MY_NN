@@ -51,6 +51,20 @@ Mat *Mat_copy(Mat *mat)
     return newmat;
 }
 
+Mat *Mat_rows(Mat *mat, size_t start_row, size_t row_count)
+{
+    assert(mat != NULL);
+    assert(start_row <= mat->row);
+    assert(row_count <= mat->row - start_row);
+
+    Mat *out = Mat_new(row_count, mat->col, 0);
+    memcpy(out->data,
+           mat->data + start_row * mat->col,
+           row_count * mat->col * sizeof(double));
+
+    return out;
+}
+
 Mat *Mat_Mul(Mat *mat1, Mat *mat2)
 {
     assert(mat1 != NULL);
@@ -60,10 +74,10 @@ Mat *Mat_Mul(Mat *mat1, Mat *mat2)
     Mat *newmat = Mat_new(mat1->row, mat2->col, 1);
 
     for (size_t row = 0; row < mat1->row; row++) {
-        for (size_t col = 0; col < mat2->col; col++) {
-            for (size_t k = 0; k < mat1->col; k++) {
-                MAT_POS(newmat, row, col) +=
-                    MAT_POS(mat1, row, k) * MAT_POS(mat2, k, col);
+        for (size_t k = 0; k < mat1->col; k++) {
+            double a = MAT_POS(mat1, row, k);
+            for (size_t col = 0; col < mat2->col; col++) {
+                MAT_POS(newmat, row, col) += a * MAT_POS(mat2, k, col);
             }
         }
     }

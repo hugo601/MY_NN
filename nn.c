@@ -1,8 +1,10 @@
 #include "nn.h"
 
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "layer.h"
 
 NN *NN_new(size_t shape_len,
            const size_t *shape,
@@ -51,7 +53,10 @@ void NN_backward(NN *nn, Mat *Y, double lr)
 
     assert(pred != NULL && pred->row == Y->row && pred->col == Y->col);
 
-    Mat *dA  = MSE_loss_derivative(pred, Y);
+    Mat *prob = Mat_new(pred->row, pred->col, 1);
+    softmax(pred, prob);
+    Mat *dA  = SoftmaxCrossEntropy_derivative(prob, Y);
+    Mat_destroy(&prob);
 
     for (size_t i = nn->num_layers; i > 0; i--) {
         size_t idx = i - 1;
@@ -64,18 +69,71 @@ void NN_backward(NN *nn, Mat *Y, double lr)
     Mat_destroy(&dA);
 }
 
+void NN_backward_with_grad(NN *nn, Mat *dOut, double lr)
+{
+    assert(nn != NULL);
+    assert(dOut != NULL);
+    assert(nn->num_layers > 0);
+
+    Mat *dA = Mat_copy(dOut);
+
+    for (size_t i = nn->num_layers; i > 0; i--) {
+        size_t idx = i - 1;
+
+        Mat *dA_prev = Layer_backward(nn->layers[idx], dA, lr);
+
+        Mat_destroy(&dA);
+
+        dA = dA_prev;
+    }
+
+    Mat_destroy(&dA);
+}
 void NN_train(NN *nn, Mat *X, Mat *Y, size_t epochs, double lr)
 {
     assert(nn != NULL && X != NULL && Y != NULL);
+    NN_train_mini_batch(nn, X, Y, epochs, lr, X->row);
+}
+
+void NN_train_mini_batch(NN *nn, Mat *X, Mat *Y, size_t epochs, double lr, size_t batch_size)
+{
+    assert(nn != NULL && X != NULL && Y != NULL);
+    assert(X->row == Y->row);
+
+    if (batch_size == 0 || batch_size > X->row) {
+        batch_size = X->row;
+    }
 
     for (size_t epoch = 0; epoch < epochs; epoch++) {
-        Mat *pred = NN_forward(nn, X);
-        double loss = MSE_loss(pred, Y);
+        double epoch_loss = 0.0;
+        size_t seen = 0;
 
-        NN_backward(nn, Y, lr);
+        for (size_t start = 0; start < X->row; start += batch_size) {
+            size_t rows = X->row - start;
+            if (rows > batch_size) {
+                rows = batch_size;
+            }
 
-        if (epoch % 100 == 0) {
-            printf("epoch = %zu, loss = %lf\n", epoch, loss);
+            Mat *batch_x = Mat_rows(X, start, rows);
+            Mat *batch_y = Mat_rows(Y, start, rows);
+            Mat *pred = NN_forward(nn, batch_x);
+            Mat *temp = Mat_new(pred->row , pred->col , 1);
+            softmax(pred, temp);
+            double loss = CrossEntropy_loss(temp, batch_y);
+            Mat *deriv = SoftmaxCrossEntropy_derivative(temp ,batch_y);
+            NN_backward_with_grad(nn, deriv, lr);
+
+            epoch_loss += loss * (double)rows;
+            seen += rows;
+
+            Mat_destroy(&deriv);
+            Mat_destroy(&temp);
+            Mat_destroy(&batch_x);
+            Mat_destroy(&batch_y);
+        }
+
+        if (epoch % 10 == 0 || epoch + 1 == epochs) {
+            printf("epoch = %zu, loss = %lf\n", epoch, epoch_loss / (double)seen);
         }
     }
 }
@@ -94,35 +152,6 @@ void NN_destroy(NN *nn)
     free(nn);
 }
 
-double MSE_loss(Mat *pred, Mat *truth)
-{
-    assert(pred != NULL);
-    assert(truth != NULL);
-    assert(pred->row == truth->row);
-    assert(pred->col == truth->col);
-
-    double sum = 0.0;
-    size_t n = pred->row * pred->col;
-
-    for (size_t i = 0; i < n; i++) {
-        double diff = pred->data[i] - truth->data[i];
-        sum += diff * diff;
-    }
-
-    return sum / (double)n;
-}
-
-Mat *MSE_loss_derivative(Mat *pred, Mat *truth) {
-    Mat *dA = Mat_sub(pred, truth);
-    size_t n = pred->row * pred->col;
-
-    Mat_Mul_Scale(dA, 2.0 / (double)n);
-    return dA;
-
-}
-double CrossEntropy_loss(Mat *pred, Mat *truth) {
-    assert(pred != NULL);
-    assert(truth != NULL);
-
+uint8_t NN_Save(NN *nn, const char *filepath) {
 
 }

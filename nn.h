@@ -14,10 +14,13 @@ NN *NN_new(size_t shape_len,
 
 Mat *NN_forward(NN *nn, Mat *input);
 void NN_backward(NN *nn, Mat *Y, double lr);
+void NN_backward_with_grad(NN *nn, Mat *dOut, double lr);
 void NN_train(NN *nn, Mat *X, Mat *Y, size_t epochs, double lr);
+void NN_train_mini_batch(NN *nn, Mat *X, Mat *Y, size_t epochs, double lr, size_t batch_size);
 void NN_destroy(NN *nn);
 
-double MSE_loss(Mat *pred, Mat *truth);
-Mat * MSE_loss_derivative(Mat *pred, Mat *truth);
+uint8_t NN_Save(NN *nn, const char *filepath);
+
+
 
 #endif

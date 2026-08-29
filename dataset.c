@@ -28,7 +28,7 @@ Mat *Mat_load_double_bin(const char *path, size_t row, size_t col)
     if (got != need) {
         fprintf(stderr, "Read error: %s, expected %zu doubles, got %zu\n",
                 path, need, got);
-        Mat_destroy(mat);
+        Mat_destroy(&mat);
         return NULL;
     }
 
